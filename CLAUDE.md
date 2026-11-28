@@ -47,7 +47,8 @@ Blocks (`dashboard-*`, `sidebar-*`, `login-*`) overwrite existing files such as 
   - `login-form.tsx` redirects to `/dashboard` whenever `user` becomes non-null, which also covers already-signed-in visitors.
   - `nav-user.tsx` only calls `signOut(auth)`; `RequireAuth` then redirects to `/login`.
 - Enabled providers: Email/Password and Google (`signInWithPopup`). Apple is not enabled in the Firebase project. There is no sign-up or password-reset flow; users are created in the Firebase Console.
-- No server-side session or token verification exists. Anything server-side (route handlers, server actions) must verify Firebase ID tokens itself.
+- There is no server-side session. Server code verifies Firebase ID tokens itself: the client sends `Authorization: Bearer <idToken>` and the route calls `verifyIdToken(token, true)` (see `requireAdmin` in `src/features/users/server/admin-users.ts`).
+- The Admin SDK lives in `src/lib/firebase-admin.ts` (`server-only`, lazily initialized as a named `admin` app; `getAdminAuth()`, `getAdminDb()`). Credentials come from `PRIVATE_FIREBASE_ADMIN_SDK_CLIENT_EMAIL` and `PRIVATE_FIREBASE_ADMIN_SDK_PRIVATE_KEY` (one line with literal `\n`) in `.env.local`. Never import it from client components.
 
 ### Features (`src/features/<name>/`)
 
@@ -74,6 +75,8 @@ Gameshow (`/gameshow`, `src/features/gameshow/`) is a live 4-contestant quiz for
 - Scoring runs on the director's machine in `revealAnswer`: lock, read answers from the server, then one batch marks `isCorrect`, `increment(1)`s the score of each correct contestant and publishes `correctOptionId` + `results`. `resetGame` deletes answers and zeroes scores (for rehearsals).
 - Countdowns use `openedAt` (server time) against the device clock, so a device with a wrong clock shows a wrong countdown; the cutoff itself is enforced by the rules.
 
+Users (`/users`) manages Firebase Auth accounts through route handlers that use the Admin SDK: `GET`/`POST /api/users`, `PATCH`/`DELETE /api/users/{uid}` (errors are `{ error: { code, message } }`). Bodies are validated with the Zod schemas in `src/features/users/schema.ts`; the client calls them via `admin-users.service.ts`. Only admins may call them: the `admin` custom claim, or a verified email listed in `ADMIN_EMAILS` (comma separated, server env). Admins can't disable, demote or delete themselves. Disabling, demoting or resetting someone's password revokes their refresh tokens, which the API rejects at once. Deleting a user also deletes their `users/{uid}` profile but keeps the data they created.
+
 `users/{uid}` holds public profiles that `AuthProvider` writes on every sign-in (`saveUserProfile`). They feed the assignee picker, so a user appears there only after signing in once.
 
 Security rules live in `firestore.rules` (read: any signed-in user; update: creator or assignee by email; delete: creator only). Storage rules live in `storage.rules`; they use cross-service `firestore.get()`/`firestore.exists()` to check the customer. Deploy both with `firebase deploy --only firestore:rules,storage --project batch08-59043` (add `--dry-run` to only compile). The Storage service agent already has `roles/firebaserules.firestoreServiceAgent` for the cross-service calls. The CLI only grants it when storage rules changed and it runs interactively: without a TTY (e.g. from an agent shell) it silently skips the grant, so use `script -q /dev/null firebase deploy ... --force` if it ever needs re-granting. When adding fields that the rules validate, update both files.
@@ -93,3 +96,13 @@ These files were changed to pass the `react-hooks/set-state-in-effect` lint rule
 
 - `src/hooks/use-mobile.ts` uses `useSyncExternalStore` instead of `setState` in an effect.
 - `src/components/chart-area-interactive.tsx` switches to the 7-day range on mobile by adjusting state during render, not in an effect.
+
+<!-- BEGIN:nextjs-agent-rules -->
+
+# This is NOT the Next.js you know
+
+This version has breaking changes — APIs, conventions, and file structure may all differ from your training data. Read the relevant guide in `node_modules/next/dist/docs/` (resolved from this file's directory; in monorepos the `next` package may not be visible from the repo root) before writing any code. Heed deprecation notices.
+
+This block is written and re-added by `next dev` — verify at `node_modules/next/dist/server/lib/generate-agent-files.js`. Removing it from a diff only re-creates the uncommitted change; committing it with your work keeps the tree clean.
+
+<!-- END:nextjs-agent-rules -->

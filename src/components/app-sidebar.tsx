@@ -14,7 +14,7 @@ import {
   SidebarHeader,
   SidebarRail,
 } from "@/components/ui/sidebar"
-import { GalleryVerticalEndIcon, LayoutDashboardIcon, ListTodoIcon, UsersIcon, ChartColumnIcon, MessagesSquareIcon, TrophyIcon, AudioLinesIcon, TerminalIcon, TerminalSquareIcon, BotIcon, BookOpenIcon, Settings2Icon, FrameIcon, PieChartIcon, MapIcon } from "lucide-react"
+import { GalleryVerticalEndIcon, LayoutDashboardIcon, ListTodoIcon, UsersIcon, ChartColumnIcon, MessagesSquareIcon, TrophyIcon, UserCogIcon, AudioLinesIcon, TerminalIcon, TerminalSquareIcon, BotIcon, BookOpenIcon, Settings2Icon, FrameIcon, PieChartIcon, MapIcon } from "lucide-react"
 
 // This is sample data.
 const data = {
@@ -74,6 +74,11 @@ const data = {
       title: "Gameshow",
       url: "/gameshow",
       icon: <TrophyIcon />,
+    },
+    {
+      title: "Users",
+      url: "/users",
+      icon: <UserCogIcon />,
     },
     {
       title: "Playground",
